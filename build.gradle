@@ -1,0 +1,42 @@
+plugins {
+    id 'java'
+    id 'net.minecraftforge.gradle' version '[6.0.16,6.2)'
+}
+
+version = '1.0.0'
+group = 'fr.extractionmode'
+base { archivesName = 'extractionmode-1.20.1' }
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+minecraft {
+    mappings channel: 'official', version: '1.20.1'
+    runs {
+        client {
+            workingDirectory project.file('run')
+            property 'forge.logging.console.level', 'debug'
+            mods { extractionmode { source sourceSets.main } }
+        }
+        server {
+            workingDirectory project.file('run-server')
+            property 'forge.logging.console.level', 'debug'
+            args '--nogui'
+            mods { extractionmode { source sourceSets.main } }
+        }
+    }
+}
+
+sourceSets.main.resources { srcDir 'src/generated/resources' }
+
+dependencies {
+    minecraft 'net.minecraftforge:forge:1.20.1-47.3.0'
+    // TACZ est une dépendance d'exécution uniquement (l'accès se fait par réflexion + NBT).
+    // Pour tester en dev, dépose le jar de TACZ dans run/mods/ .
+}
+
+tasks.named('jar') {
+    manifest { attributes 'Implementation-Title': 'extractionmode', 'Implementation-Version': project.version }
+    // Indispensable : convertit les noms officiels en noms SRG utilisés par le jeu.
+    finalizedBy 'reobfJar'
+}
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
