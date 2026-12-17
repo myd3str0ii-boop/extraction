@@ -3,7 +3,7 @@ plugins {
     id 'net.minecraftforge.gradle' version '[6.0.16,6.2)'
 }
 
-version = '1.0.0'
+version = '1.0.2'
 group = 'fr.extractionmode'
 base { archivesName = 'extractionmode-1.20.1' }
 

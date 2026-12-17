@@ -16,6 +16,7 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -23,12 +24,18 @@ import java.util.Map;
 public class LoadoutScreen extends Screen {
     private static final int W = 340, H = 236, ROW_H = 20, VISIBLE = 8;
 
-    private record Row(String label, String right, int color, Runnable action) { }
+    private record Row(ItemStack icon, String label, String right, int color, Runnable action) { }
 
     private final List<Row> rows = new ArrayList<>();
     private int left, top, tab, scroll, lastVersion = -1;
     private List<Catalog.Att> compat;
     private String compatFor = "";
+    private final Map<String, ItemStack> icons = new HashMap<>();
+
+    /** Arme TACZ servant d'icône (TACZ dessine son image 2D dans les menus). */
+    private ItemStack icon(String gunId) {
+        return icons.computeIfAbsent(gunId, id -> TaczCompat.buildGun(id, Map.of(), 1));
+    }
 
     public LoadoutScreen() {
         super(Component.translatable("gui.extractionmode.title"));
@@ -62,7 +69,7 @@ public class LoadoutScreen extends Screen {
             case 0 -> {
                 for (Catalog.Gun g : Catalog.GUNS) {
                     boolean sel = g.id().equals(pr.primary);
-                    rows.add(new Row(ClientNames.gun(g.id()),
+                    rows.add(new Row(icon(g.id()), ClientNames.gun(g.id()),
                             ClientNames.type(g.type()) + (sel ? "  " + Component.translatable("gui.extractionmode.equipped").getString() : ""),
                             sel ? 0x55FF55 : 0xFFFFFF, () -> send(ActionPacket.SELECT_PRIMARY, g.id())));
                 }
@@ -80,7 +87,7 @@ public class LoadoutScreen extends Screen {
                     boolean has = eq != null && eq.id.equals(a.id());
                     String right = (has ? Component.translatable("gui.extractionmode.lives", eq.lives).getString() + "  " : "") + "$" + a.price();
                     int color = has ? 0x55FF55 : (pr.bank >= a.price() ? 0xFFFFFF : 0x888888);
-                    rows.add(new Row("[" + ClientNames.type(a.type()) + "] " + ClientNames.att(a.id()), right, color,
+                    rows.add(new Row(ItemStack.EMPTY, "[" + ClientNames.type(a.type()) + "] " + ClientNames.att(a.id()), right, color,
                             () -> send(ActionPacket.BUY_ATTACHMENT, a.id())));
                 }
             }
@@ -88,7 +95,7 @@ public class LoadoutScreen extends Screen {
                 List<Catalog.Gun> guns = new ArrayList<>(Catalog.GUNS);
                 guns.sort(Comparator.comparingInt(Catalog.Gun::price));
                 for (Catalog.Gun g : guns) {
-                    rows.add(new Row(ClientNames.gun(g.id()) + "  (" + ClientNames.type(g.type()) + ")", "$" + g.price(),
+                    rows.add(new Row(icon(g.id()), ClientNames.gun(g.id()) + "  (" + ClientNames.type(g.type()) + ")", "$" + g.price(),
                             pr.bank >= g.price() ? 0xFFFFFF : 0x888888, () -> send(ActionPacket.BUY_SECONDARY, g.id())));
                 }
             }
@@ -116,7 +123,12 @@ public class LoadoutScreen extends Screen {
             int y = y0 + i * ROW_H;
             boolean hover = mx >= left + 8 && mx < left + W - 14 && my >= y && my < y + ROW_H - 1;
             g.fill(left + 8, y, left + W - 14, y + ROW_H - 1, hover ? 0xFF3A3A55 : 0xFF22222E);
-            g.drawString(font, r.label(), left + 12, y + 6, r.color(), false);
+            int textX = left + 12;
+            if (!r.icon().isEmpty()) {
+                g.renderItem(r.icon(), left + 11, y + 1);
+                textX = left + 32;
+            }
+            g.drawString(font, r.label(), textX, y + 6, r.color(), false);
             g.drawString(font, r.right(), left + W - 18 - font.width(r.right()), y + 6, r.color(), false);
         }
         if (rows.size() > VISIBLE) {

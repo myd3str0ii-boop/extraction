@@ -4,7 +4,7 @@ license="MIT"
 
 [[mods]]
 modId="extractionmode"
-version="1.0.0"
+version="1.0.2"
 displayName="Extraction Mode"
 description='''Mode de jeu "extraction" compatible TACZ : lobby, quota d'argent, minerais, extraction, loadout.'''
 

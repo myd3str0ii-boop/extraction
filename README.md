@@ -14,6 +14,10 @@ En local (JDK 17) : `./gradlew build`, le jar est dans `build/libs/`.
 - TACZ pour Forge 1.20.1 (obligatoire).
 - MrCrayfish's Furniture Mod: Refurbished (conseillé) : 38 blocs du lobby en viennent, sans lui ils sont remplacés par de l'air.
 
+## Apparition près d'une grotte
+La mission commence près d'une entrée de grotte. La recherche se fait pendant le compte à rebours et peut le prolonger.
+Réglage : `requireCaveNearby` dans la config serveur.
+
 ## Commandes
 - `/gamemode extraction` (ou `/extraction join`) : entre dans le mode, téléporte au lobby (construit au 1er usage).
 - `/start extraction` : lance une mission (compte à rebours dans le chat, puis point d'apparition aléatoire).

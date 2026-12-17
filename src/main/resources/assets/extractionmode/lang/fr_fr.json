@@ -61,5 +61,8 @@
   "gui.extractionmode.type.laser": "Laser",
   "gui.extractionmode.type.extended_mag": "Chargeur",
   "key.extractionmode.loadout": "Menu d'équipement (extraction)",
-  "key.categories.extractionmode": "Mode Extraction"
+  "key.categories.extractionmode": "Mode Extraction",
+  "msg.extractionmode.searching_cave": "§7Recherche d'une grotte...",
+  "msg.extractionmode.no_cave": "§cAucune grotte trouvée, mission annulée. Réessaie avec §e/start extraction§c.",
+  "msg.extractionmode.cave_hint": "§7Une grotte se trouve à environ §e%s§7 blocs devant toi (Y=%s)."
 }

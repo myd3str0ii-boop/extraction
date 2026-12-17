@@ -52,6 +52,7 @@ import java.util.UUID;
 public final class ExtractionManager {
     private static final Set<UUID> DEAD_IN_RUN = new HashSet<>();
     private static final Map<UUID, Set<Long>> PLACED_ORES = new HashMap<>();
+    private static final Map<UUID, CaveFinder> SEARCHES = new HashMap<>();
 
     private ExtractionManager() { }
 
@@ -194,6 +195,7 @@ public final class ExtractionManager {
         pr.ticksLeft = pr.totalTicks;
         pr.earned = 0;
         pr.state = State.STARTING;
+        SEARCHES.remove(p.getUUID());
         pr.countdown = ServerConfig.START_COUNTDOWN.get() * 20;
         msg(p, "start_info", quota, fmt(pr.totalTicks));
         dirty(p);
@@ -202,8 +204,15 @@ public final class ExtractionManager {
 
     private static void dropIntoWorld(ServerPlayer p, PlayerProfile pr) {
         ServerLevel lvl = p.server.overworld();
-        BlockPos pos = SpawnFinder.find(lvl, p.getRandom(), ServerConfig.SPAWN_MIN.get(), ServerConfig.SPAWN_MAX.get());
-        p.teleportTo(lvl, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, p.getYRot(), 0f);
+        CaveFinder search = SEARCHES.remove(p.getUUID());
+        CaveFinder.Result cave = search == null ? null : search.result();
+        BlockPos pos = cave != null ? cave.spawn()
+                : SpawnFinder.find(lvl, p.getRandom(), ServerConfig.SPAWN_MIN.get(), ServerConfig.SPAWN_MAX.get());
+        float yaw = p.getYRot();
+        if (cave != null) { // le joueur regarde vers la grotte
+            yaw = (float) Math.toDegrees(Math.atan2(cave.entrance().getZ() - pos.getZ(), cave.entrance().getX() - pos.getX())) - 90f;
+        }
+        p.teleportTo(lvl, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, yaw, 0f);
         p.setGameMode(GameType.SURVIVAL);
         p.removeAllEffects();
         p.setHealth(p.getMaxHealth());
@@ -219,6 +228,10 @@ public final class ExtractionManager {
         LoadoutService.giveKit(p);
         p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 100, 4)); // 5 s de protection
         msg(p, "dropped", pr.quota, fmt(pr.totalTicks));
+        if (cave != null) {
+            int distance = (int) Math.round(Math.sqrt(pos.distSqr(cave.entrance())));
+            msg(p, "cave_hint", distance, cave.entrance().getY());
+        }
         dirty(p);
         sync(p);
     }
@@ -280,6 +293,7 @@ public final class ExtractionManager {
         }
         if (pr.state == State.STARTING) {
             pr.state = State.LOBBY;
+            SEARCHES.remove(p.getUUID());
             msg(p, "cancelled");
             dirty(p);
             sync(p);
@@ -373,7 +387,36 @@ public final class ExtractionManager {
                 && !LobbyBuilder.isBuilding() && ExtractionData.get(p.server).lobbyBuilt) toLobby(p);
     }
 
+    private static void tickStarting(ServerPlayer p, PlayerProfile pr, boolean sec) {
+        CaveFinder search = null;
+        if (ServerConfig.REQUIRE_CAVE.get()) {
+            search = SEARCHES.computeIfAbsent(p.getUUID(), k -> new CaveFinder(p.server.overworld(),
+                    ServerConfig.SPAWN_MIN.get(), ServerConfig.SPAWN_MAX.get()));
+            if (p.tickCount % 4 == 0) search.step(); // un chunk à la fois, pendant le compte à rebours
+        }
+        if (pr.countdown > 0) pr.countdown--;
+        if (pr.countdown > 0) {
+            int s = pr.countdown / 20;
+            if (pr.countdown % 20 == 0 && (s <= 5 || s % 5 == 0)) {
+                msg(p, "countdown", s);
+                sync(p);
+            }
+        } else if (search == null || search.result() != null) {
+            dropIntoWorld(p, pr);
+        } else if (search.exhausted()) {
+            SEARCHES.remove(p.getUUID());
+            pr.state = State.LOBBY;
+            msg(p, "no_cave");
+            dirty(p);
+            sync(p);
+        } else if (sec) {
+            bar(p, "searching_cave");
+        }
+    }
+
     private static void tickPlayer(ServerPlayer p, PlayerProfile pr, ExtractionData d) {
+        // Joueur mort : ne rien toucher (surtout pas sa vie) tant qu'il n'a pas cliqué sur Réapparaître.
+        if (!p.isAlive()) return;
         boolean sec = p.tickCount % 20 == 0;
         switch (pr.state) {
             case LOBBY -> {
@@ -381,16 +424,7 @@ public final class ExtractionManager {
             }
             case STARTING -> {
                 if (sec) lobbyUpkeep(p);
-                pr.countdown--;
-                if (pr.countdown <= 0) {
-                    dropIntoWorld(p, pr);
-                } else if (pr.countdown % 20 == 0) {
-                    int s = pr.countdown / 20;
-                    if (s <= 5 || s % 5 == 0) {
-                        msg(p, "countdown", s);
-                        sync(p);
-                    }
-                }
+                tickStarting(p, pr, sec);
             }
             case RUNNING -> {
                 pr.ticksLeft--;
@@ -459,6 +493,7 @@ public final class ExtractionManager {
         if (pr == null || !pr.inMode || pr.state == State.LOBBY) return;
         if (pr.state == State.STARTING) {
             pr.state = State.LOBBY;
+            SEARCHES.remove(p.getUUID());
             return;
         }
         // Mission échouée : argent perdu, inventaire perdu (l'arme principale est redonnée au respawn)
@@ -532,6 +567,7 @@ public final class ExtractionManager {
     public static void onServerStopped(ServerStoppedEvent e) {
         DEAD_IN_RUN.clear();
         PLACED_ORES.clear();
+        SEARCHES.clear();
         LobbyBuilder.reset();
     }
 

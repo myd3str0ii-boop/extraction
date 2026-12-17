@@ -7,6 +7,7 @@ import java.util.List;
 /** Config SERVER (world/serverconfig/extractionmode-server.toml). */
 public class ServerConfig {
     public static final ForgeConfigSpec SPEC;
+    public static final ForgeConfigSpec.BooleanValue REQUIRE_CAVE;
     public static final ForgeConfigSpec.IntValue MIN_QUOTA, MAX_QUOTA, MIN_MINUTES, MAX_MINUTES,
             START_COUNTDOWN, EXTRACT_COUNTDOWN, SPAWN_MIN, SPAWN_MAX, START_MAGS,
             LOBBY_X, LOBBY_Y, LOBBY_Z, EQUIP_LIVES,
@@ -26,6 +27,8 @@ public class ServerConfig {
         SPAWN_MAX = b.comment("Distance max du point d'apparition par rapport à 0,0").defineInRange("spawnMaxDistance", 3000, 1, 29_000_000);
         START_MAGS = b.comment("Nombre de chargeurs de munitions donnés au départ pour l'arme principale").defineInRange("startMagazines", 4, 0, 64);
         EQUIP_LIVES = b.comment("Nombre de morts avant disparition d'un équipement acheté").defineInRange("equipmentLives", 3, 1, 100);
+        REQUIRE_CAVE = b.comment("Apparaître obligatoirement près d'une grotte (mettre false dans un monde sans grottes)")
+                .define("requireCaveNearby", true);
         STARTER_KIT = b.comment("Kit de départ donné à chaque mission (format modid:item:quantité)")
                 .defineListAllowEmpty("starterKit", List.of(
                         "minecraft:iron_pickaxe:1", "minecraft:iron_axe:1",

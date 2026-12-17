@@ -61,5 +61,8 @@
   "gui.extractionmode.type.laser": "Laser",
   "gui.extractionmode.type.extended_mag": "Magazine",
   "key.extractionmode.loadout": "Loadout menu (extraction)",
-  "key.categories.extractionmode": "Extraction Mode"
+  "key.categories.extractionmode": "Extraction Mode",
+  "msg.extractionmode.searching_cave": "§7Looking for a cave...",
+  "msg.extractionmode.no_cave": "§cNo cave found, mission cancelled. Try §e/start extraction§c again.",
+  "msg.extractionmode.cave_hint": "§7A cave is about §e%s§7 blocks ahead of you (Y=%s)."
 }
